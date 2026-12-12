@@ -84,4 +84,4 @@ app.post('/api/slots/:id/cancel',auth('user'),wrap(async(req,res)=>{
     const h=await bcrypt.hash(process.env.SUPER_PASS,10);
     await q(`INSERT INTO users(login,pass,name,role) VALUES($1,$2,'Server egasi','super') ON CONFLICT(login) DO UPDATE SET pass=$2,role='super'`,[process.env.SUPER_LOGIN,h]);}
   app.listen(process.env.PORT||3000,()=>console.log('Navbat API ishga tushdi'));
-})().catch(e=>{console.error(e);process.exit(1)});
+})().catch(e=>{console.error('BOSHLASHDA XATO:',e.code,e.message||(e.errors&&e.errors[0]&&e.errors[0].message),'| host:',(DB.split('@')[1]||'MAVJUD EMAS').split('/')[0]);process.exit(1)});
