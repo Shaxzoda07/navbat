@@ -1,0 +1,25 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Navbat — admin</title><link rel="stylesheet" href="style.css"></head>
+<body><main id="app"></main><div id="toast" role="status"></div><script src="config.js"></script><script src="common.js"></script>
+<script>
+let D,tab='bookings',me0;
+async function load(){try{D=await api('/admin/data');draw()}catch(e){}}
+function draw(){
+  const bk=D.slots.filter(x=>x.status==='booked'),op=D.slots.filter(x=>x.status==='open'),fr=D.slots.filter(x=>x.status==='free');
+  const rec=D.slots.filter(x=>x.rec).reduce((a,x)=>a+x.price*(100-x.disc)/100,0),lost=op.reduce((a,x)=>a+effPrice(x),0);
+  const T=[['bookings','Bronlar'],['free','Bo‘sh vaqtlar'],['services','Servislar']];let b='';
+  if(tab==='bookings')b=bk.map(x=>slotLine(x,`<button class="d" onclick="cancelB(${x.id})">Bronni bekor qilish</button>`)).join('')||'<p class="mu">Hozircha bron yo‘q.</p>';
+  else if(tab==='free')b=(op.length?'<h3>Avtomatik e’lon qilingan</h3><br>':'')+op.map(x=>slotLine(x,'<span class="mu">Mijoz kutilmoqda…</span>')).join('')+(fr.length?'<h3>Oddiy bo‘sh vaqtlar</h3><br>':'')+fr.map(x=>slotLine(x,`<button class="d" onclick="delSlot(${x.id})">O‘chirish</button>`)).join('')||'<p class="mu">Bo‘sh vaqt yo‘q.</p>';
+  else b=`<div class="card"><h3>Yangi servis</h3><div class="f" style="margin-top:8px"><input id="sn" placeholder="Servis nomi"><input id="sp" type="number" min="1" placeholder="Narx (so‘m)"><input id="sd" type="number" min="0" max="90" value="20" placeholder="Chegirma %"><button class="p" onclick="addSv()">Yaratish</button></div></div>`+
+    D.services.map(s=>`<div class="card"><div class="row"><div><b>${esc(s.name)}</b><div class="mu">${som(s.price)} · bekor bo‘lsa −${s.disc}%</div></div><button class="d" onclick="delSv(${s.id})">O‘chirish</button></div>
+    <div class="f" style="margin-top:10px"><input id="t${s.id}" type="datetime-local"><button onclick="addSlot(${s.id})">Vaqt qo‘shish</button></div></div>`).join('');
+  const keep=document.activeElement&&document.activeElement.id;
+  $('#app').innerHTML=head(me0,'Navbat · Admin')+`<div class="stats"><div class="card"><b>${bk.length}</b><span class="mu">faol bron</span></div><div class="card"><b>${op.length}</b><span class="mu">e’lon qilingan bo‘sh vaqt</span></div><div class="card"><b>${som(rec)}</b><span class="mu">qaytarilgan daromad</span></div><div class="card"><b>${som(lost)}</b><span class="mu">xavf ostidagi daromad</span></div></div>
+  <div class="tabs">${T.map(t=>`<button class="${tab===t[0]?'on':''}" onclick="tab='${t[0]}';draw()">${t[1]}</button>`).join('')}</div><h2>${T.find(t=>t[0]===tab)[1]}</h2>`+b}
+const run=(f,m)=>act(async()=>{await f();if(m)toast(m);load()});
+const cancelB=id=>run(()=>api('/admin/slots/'+id+'/cancel','POST'),'Bron bekor qilindi, bo‘sh vaqt e’lon qilindi');
+const delSlot=id=>run(()=>api('/admin/slots/'+id,'DELETE'));
+const delSv=id=>run(()=>api('/admin/services/'+id,'DELETE'));
+const addSv=()=>run(()=>api('/admin/services','POST',{name:$('#sn').value.trim(),price:+$('#sp').value,disc:+$('#sd').value}));
+const addSlot=id=>run(()=>api('/admin/services/'+id+'/slots','POST',{time:$('#t'+id).value}));
+boot('admin','Navbat · Admin',me=>{me0=me;load();setInterval(()=>{if(tab!=='services')load()},8000)});
+</script></body></html>

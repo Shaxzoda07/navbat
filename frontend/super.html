@@ -1,0 +1,11 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Navbat — super admin</title><link rel="stylesheet" href="style.css"></head>
+<body><main id="app"></main><div id="toast" role="status"></div><script src="config.js"></script><script src="common.js"></script>
+<script>
+let me0;
+async function load(){try{const a=await api('/super/admins');
+  $('#app').innerHTML=head(me0,'Navbat · Super admin')+`<h2>Yangi adminga ruxsat berish</h2><div class="card"><div class="f"><input id="an" placeholder="Tashkilot nomi"><input id="al" placeholder="Login"><input id="ap" placeholder="Parol"><button class="p" onclick="add()">Qo‘shish</button></div></div>
+  <h2>Adminlar (${a.length})</h2>`+(a.map(x=>`<div class="card row"><div><b>${esc(x.name)}</b><div class="mu">login: ${esc(x.login)} · servislar: ${x.n}</div></div><button class="d" onclick="del(${x.id})">O‘chirish</button></div>`).join('')||'<p class="mu">Hali admin yo‘q.</p>')}catch(e){}}
+const add=()=>act(async()=>{await api('/super/admins','POST',{name:$('#an').value,login:$('#al').value,pass:$('#ap').value});toast('Admin qo‘shildi');load()});
+const del=id=>confirm('Admin va uning barcha servislari o‘chadi. Davom etasizmi?')&&act(async()=>{await api('/super/admins/'+id,'DELETE');load()});
+boot('super','Navbat · Super admin',me=>{me0=me;load()});
+</script></body></html>

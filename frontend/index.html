@@ -1,0 +1,18 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Navbat — mijoz</title><link rel="stylesheet" href="style.css"></head>
+<body><main id="app"></main><div id="toast" role="status"></div><script src="config.js"></script><script src="common.js"></script>
+<script>
+let D=null,timer=null;
+async function refresh(me){try{D=await api('/data');draw(me)}catch(e){}}
+function draw(me){
+  const open=D.slots.filter(x=>x.status==='open'),mineB=D.slots.filter(x=>x.user_id===me.id&&x.status==='booked');
+  let h=head(me,'Navbat');
+  h+=`<h2>🔔 Yangi bo‘sh vaqtlar</h2><p class="mu">Birinchi tasdiqlagan mijozga joy beriladi. Ro‘yxat har 5 soniyada yangilanadi.</p>`+(open.map(x=>slotLine(x,`<button class="p" onclick="book(${x.id})">Band qilish</button>`)).join('')||'<p class="mu">Hozir e’lon qilingan bo‘sh vaqt yo‘q.</p>');
+  h+=`<h2>Mening bronlarim</h2>`+(mineB.map(x=>slotLine(x,`<button class="d" onclick="cancel(${x.id})">Bekor qilish</button>`)).join('')||'<p class="mu">Sizda bron yo‘q.</p>');
+  h+=`<h2>Barcha servislar</h2>`+D.services.map(s=>{const fr=D.slots.filter(x=>x.service_id===s.id&&x.status==='free');
+    return `<div class="card"><div class="row"><b>${esc(s.name)}</b><span class="mu">${esc(s.aname)} · ${som(s.price)}</span></div><div class="f" style="margin-top:10px">${fr.map(x=>`<button onclick="book(${x.id})">${fmt(x.time)}</button>`).join('')||'<span class="mu">Bo‘sh vaqt yo‘q</span>'}</div></div>`}).join('');
+  $('#app').innerHTML=h}
+const ME=()=>JSON.parse(localStorage.getItem('navbat_me'));
+const book=id=>act(async()=>{try{await api('/slots/'+id+'/book','POST');toast('Bron tasdiqlandi ✓')}finally{refresh(ME())}});
+const cancel=id=>act(async()=>{await api('/slots/'+id+'/cancel','POST');toast('Bron bekor qilindi. Bo‘sh vaqt e’lon qilindi');refresh(ME())});
+boot('user','Navbat',me=>{refresh(me);clearInterval(timer);timer=setInterval(()=>refresh(me),5000)});
+</script></body></html>
